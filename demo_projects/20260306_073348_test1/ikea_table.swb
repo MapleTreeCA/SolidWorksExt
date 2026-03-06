@@ -1,0 +1,450 @@
+' ============================================================
+' IKEA-style Dining Table - SolidWorks 2024 Macro (.swb)
+' V4: Height is driven by leg heights only.
+' Table top is sketched on the top face of L_Front,
+' so no extra captured plane dimension is needed.
+' ============================================================
+'
+Dim swApp As SldWorks.SldWorks
+Dim swDoc As SldWorks.ModelDoc2
+Dim swExt As SldWorks.ModelDocExtension
+'
+Const TBL_LEN    As Double = 2.2
+Const TBL_WID    As Double = 1#
+Const TBL_HGT    As Double = 0.74
+Const TOP_THK    As Double = 0.04
+Const LEG_W      As Double = 0.08
+Const LEG_T      As Double = 0.04
+Const LEG_INSET  As Double = 0.05
+Const LEG_SPAN   As Double = 1.82
+Const OUT_DIR    As String = "C:\DriveWorkSolo\IKEA_Table"
+Const OUT_FILE   As String = "C:\DriveWorkSolo\IKEA_Table\IKEA_Table.sldprt"
+'
+Sub main()
+    On Error GoTo ErrHandler
+'
+    Set swApp = Application.SldWorks
+'
+    Dim tpl As String
+    tpl = swApp.GetUserPreferenceStringValue(swUserPreferenceStringValue_e.swDefaultTemplatePart)
+    If tpl = "" Then tpl = FindTemplate()
+    If tpl = "" Then
+        MsgBox "Cannot find part template.", 48, "Error"
+        Exit Sub
+    End If
+'
+    Set swDoc = swApp.NewDocument(tpl, 0, 0, 0)
+    If swDoc Is Nothing Then Set swDoc = swApp.ActiveDoc
+    If swDoc Is Nothing Then
+        MsgBox "No active document.", 48, "Error"
+        Exit Sub
+    End If
+    Set swExt = swDoc.Extension
+'
+    swApp.SetUserPreferenceToggle swUserPreferenceToggle_e.swInputDimValOnCreate, False
+'
+    Dim topPlane As String
+    topPlane = PlaneName(2)
+'
+    Dim clearance As Double
+    clearance = TBL_HGT - TOP_THK
+'
+    Dim legLX As Double
+    legLX = (TBL_LEN - LEG_SPAN) / 2
+'
+    Dim legRX As Double
+    legRX = legLX + LEG_SPAN
+'
+    Dim barZ As Double
+    barZ = TBL_WID - 2 * LEG_INSET - 2 * LEG_W
+'
+    MakeBoxOnPlane "L_Front", topPlane, "LFSketch", _
+        legLX, LEG_INSET, LEG_T, LEG_W, clearance, _
+        "LF_X", "LF_Z", "LF_H"
+'
+    MakeBoxOnPlane "L_Back", topPlane, "LBSketch", _
+        legLX, TBL_WID - LEG_INSET - LEG_W, LEG_T, LEG_W, clearance, _
+        "LB_X", "LB_Z", "LB_H"
+'
+    MakeBoxOnPlane "L_Bottom", topPlane, "LBtSketch", _
+        legLX, LEG_INSET + LEG_W, LEG_T, barZ, LEG_T, _
+        "LBt_X", "LBt_Z", "LBt_H"
+'
+    MakeBoxOnPlane "R_Front", topPlane, "RFSketch", _
+        legRX, LEG_INSET, LEG_T, LEG_W, clearance, _
+        "RF_X", "RF_Z", "RF_H"
+'
+    MakeBoxOnPlane "R_Back", topPlane, "RBSketch", _
+        legRX, TBL_WID - LEG_INSET - LEG_W, LEG_T, LEG_W, clearance, _
+        "RB_X", "RB_Z", "RB_H"
+'
+    MakeBoxOnPlane "R_Bottom", topPlane, "RBtSketch", _
+        legRX, LEG_INSET + LEG_W, LEG_T, barZ, LEG_T, _
+        "RBt_X", "RBt_Z", "RBt_H"
+'
+    MakeTopOnLeg "TableTop", "L_Front", "TopSketch", _
+        0#, 0#, TBL_LEN, TBL_WID, TOP_THK, _
+        "TopLength", "TopWidth", "TopThick"
+'
+    Dim cp As Object
+    Set cp = swDoc.Extension.CustomPropertyManager("")
+    SetProp cp, "TableLength", TBL_LEN * 1000
+    SetProp cp, "TableWidth", TBL_WID * 1000
+    SetProp cp, "TableHeight", TBL_HGT * 1000
+    SetProp cp, "TopThickness", TOP_THK * 1000
+'
+    swApp.SetUserPreferenceToggle swUserPreferenceToggle_e.swInputDimValOnCreate, True
+    swDoc.ForceRebuild3 True
+    swDoc.ViewZoomtofit2
+    swDoc.ShowNamedView2 "*Isometric", 7
+
+    If Not EnsureFolder(OUT_DIR) Then
+        MsgBox "Cannot access output folder:" & vbCrLf & OUT_DIR, 48, "Save Error"
+        Exit Sub
+    End If
+
+    Dim saveInfo As String
+    If Not SavePartSilently(OUT_FILE, saveInfo) Then
+        MsgBox "Model created, but auto-save failed:" & vbCrLf & OUT_FILE & vbCrLf & vbCrLf & saveInfo, 48, "Save Error"
+        Exit Sub
+    End If
+'
+    MsgBox "IKEA Table V4 OK." & vbCrLf & "Auto-saved to:" & vbCrLf & OUT_FILE, 64, "Done"
+    Exit Sub
+'
+ErrHandler:
+    swApp.SetUserPreferenceToggle swUserPreferenceToggle_e.swInputDimValOnCreate, True
+    MsgBox "Error " & Err.Number & ": " & Err.Description, 16, "Macro Error"
+End Sub
+
+Function EnsureFolder(folderPath As String) As Boolean
+    Dim fso As Object
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    If fso.FolderExists(folderPath) Then
+        EnsureFolder = True
+        Exit Function
+    End If
+
+    On Error Resume Next
+    fso.CreateFolder folderPath
+    EnsureFolder = (Err.Number = 0) Or fso.FolderExists(folderPath)
+    On Error GoTo 0
+End Function
+
+Function SavePartSilently(savePath As String, ByRef info As String) As Boolean
+    Dim tempPath As String
+    Dim detail As String
+    Dim errs As Long
+    Dim warns As Long
+    Dim fso As Object
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    CloseDocIfOpen savePath
+    If fso.FileExists(savePath) Then
+        On Error Resume Next
+        fso.DeleteFile savePath, True
+        On Error GoTo 0
+    End If
+
+    If TrySaveToPath(savePath, detail) Then
+        info = detail
+        SavePartSilently = True
+        Exit Function
+    End If
+
+    tempPath = BuildTempSavePath()
+    CloseDocIfOpen tempPath
+    If fso.FileExists(tempPath) Then
+        On Error Resume Next
+        fso.DeleteFile tempPath, True
+        On Error GoTo 0
+    End If
+
+    If TrySaveToPath(tempPath, detail) Then
+        On Error Resume Next
+        fso.CopyFile tempPath, savePath, True
+        If Err.Number = 0 And fso.FileExists(savePath) Then
+            info = detail & vbCrLf & "Saved via temp path: " & tempPath
+            SavePartSilently = True
+            On Error GoTo 0
+            Exit Function
+        End If
+
+        errs = Err.Number
+        info = detail & vbCrLf & "Temp save ok, but copy failed. VBA Err=" & CStr(errs) & ": " & Err.Description & vbCrLf & "TempPath=" & tempPath
+        Err.Clear
+        On Error GoTo 0
+        Exit Function
+    End If
+
+    info = detail
+End Function
+
+Function TrySaveToPath(savePath As String, ByRef info As String) As Boolean
+    Dim errs As Long
+    Dim warns As Long
+    Dim advOpts As Object
+    Dim ret As Boolean
+    Dim fso As Object
+    Dim msg1 As String
+    Dim msg2 As String
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    On Error Resume Next
+    swDoc.ClearSelection2 True
+    Set advOpts = swExt.GetAdvancedSaveAsOptions(swSaveWithReferencesOptions_e.swSaveWithReferencesOptions_None)
+    ret = swExt.SaveAs3(savePath, swSaveAsCurrentVersion, swSaveAsOptions_Silent, Nothing, advOpts, errs, warns)
+    msg1 = "Ext.SaveAs3 ret=" & CStr(ret) & ", errs=" & CStr(errs) & ", warns=" & CStr(warns) & ", vbaErr=" & CStr(Err.Number) & ":" & Err.Description
+    If Err.Number = 0 And ret And fso.FileExists(savePath) Then
+        info = msg1
+        TrySaveToPath = True
+        On Error GoTo 0
+        Exit Function
+    End If
+
+    Err.Clear
+    errs = 0
+    warns = 0
+    ret = swDoc.SaveAs4(savePath, swSaveAsCurrentVersion, swSaveAsOptions_Silent, errs, warns)
+    msg2 = "Doc.SaveAs4 ret=" & CStr(ret) & ", errs=" & CStr(errs) & ", warns=" & CStr(warns) & ", vbaErr=" & CStr(Err.Number) & ":" & Err.Description
+    If Err.Number = 0 And ret And fso.FileExists(savePath) Then
+        info = msg1 & vbCrLf & msg2
+        TrySaveToPath = True
+        On Error GoTo 0
+        Exit Function
+    End If
+
+    info = msg1 & vbCrLf & msg2 & vbCrLf & "TargetPath=" & savePath
+    Err.Clear
+    On Error GoTo 0
+End Function
+
+Function BuildTempSavePath() As String
+    Dim shellObj As Object
+    Set shellObj = CreateObject("WScript.Shell")
+    BuildTempSavePath = shellObj.ExpandEnvironmentStrings("%TEMP%") & "\IKEA_Table_autosave.sldprt"
+End Function
+
+Sub CloseDocIfOpen(docPath As String)
+    Dim openDoc As Object
+    On Error Resume Next
+    Set openDoc = swApp.GetOpenDocumentByName(docPath)
+    If Not openDoc Is Nothing Then
+        swApp.CloseDoc openDoc.GetTitle
+    Else
+        Dim fso As Object
+        Set fso = CreateObject("Scripting.FileSystemObject")
+        swApp.CloseDoc fso.GetFileName(docPath)
+    End If
+    On Error GoTo 0
+End Sub
+'
+Sub MakeBoxOnPlane(fName As String, planeName As String, sketchName As String, _
+                   px As Double, pz As Double, _
+                   szX As Double, szZ As Double, h As Double, _
+                   nX As String, nZ As String, nH As String)
+'
+    swDoc.Extension.SelectByID2 planeName, "PLANE", 0, 0, 0, False, 0, Nothing, 0
+    MakeSketchAndExtrude fName, sketchName, px, pz, szX, szZ, h, nX, nZ, nH
+End Sub
+'
+Sub MakeTopOnLeg(fName As String, hostFeatName As String, sketchName As String, _
+                 px As Double, pz As Double, _
+                 szX As Double, szZ As Double, h As Double, _
+                 nX As String, nZ As String, nH As String)
+'
+    If Not SelectTopFace(hostFeatName) Then Exit Sub
+    MakeSketchAndExtrude fName, sketchName, px, pz, szX, szZ, h, nX, nZ, nH
+End Sub
+'
+Sub MakeSketchAndExtrude(fName As String, sketchName As String, _
+                         px As Double, pz As Double, _
+                         szX As Double, szZ As Double, h As Double, _
+                         nX As String, nZ As String, nH As String)
+'
+    swDoc.SketchManager.InsertSketch True
+'
+    Dim x1 As Double, y1 As Double, x2 As Double, y2 As Double
+    x1 = px
+    y1 = -pz
+    x2 = px + szX
+    y2 = -(pz + szZ)
+'
+    Dim vLines As Variant
+    vLines = swDoc.SketchManager.CreateCornerRectangle(x1, y1, 0#, x2, y2, 0#)
+'
+    If IsEmpty(vLines) Then
+        swDoc.SketchManager.InsertSketch True
+        Exit Sub
+    End If
+'
+    swDoc.ClearSelection2 True
+'
+    Dim seg0 As SldWorks.SketchSegment
+    Set seg0 = vLines(0)
+    seg0.Select4 False, Nothing
+'
+    Dim dispDimX As Object
+    Set dispDimX = swDoc.AddDimension2((x1 + x2) / 2, y2 - 0.01, 0)
+    If Not dispDimX Is Nothing Then
+        Dim dimX As SldWorks.Dimension
+        Set dimX = dispDimX.GetDimension2(0)
+        dimX.SetSystemValue3 szX, 2, ""
+        dimX.Name = nX
+    End If
+    swDoc.ClearSelection2 True
+'
+    Dim seg1 As SldWorks.SketchSegment
+    Set seg1 = vLines(1)
+    seg1.Select4 False, Nothing
+'
+    Dim dispDimZ As Object
+    Set dispDimZ = swDoc.AddDimension2(x2 + 0.01, (y1 + y2) / 2, 0)
+    If Not dispDimZ Is Nothing Then
+        Dim dimZ As SldWorks.Dimension
+        Set dimZ = dispDimZ.GetDimension2(0)
+        dimZ.SetSystemValue3 szZ, 2, ""
+        dimZ.Name = nZ
+    End If
+    swDoc.ClearSelection2 True
+'
+    swDoc.SketchManager.InsertSketch True
+    RenameLastSketch sketchName
+'
+    swDoc.Extension.SelectByID2 sketchName, "SKETCH", 0, 0, 0, False, 0, Nothing, 0
+'
+    Dim feat As SldWorks.Feature
+    Set feat = swDoc.FeatureManager.FeatureExtrusion3( _
+        True, False, False, _
+        0, 0, _
+        h, 0#, _
+        False, False, False, False, _
+        0#, 0#, _
+        False, False, False, False, _
+        True, False, True, _
+        0, 0#, False)
+'
+    If feat Is Nothing Then Exit Sub
+'
+    feat.Name = fName
+'
+    Dim dd As Object
+    Set dd = feat.GetFirstDisplayDimension
+    If Not dd Is Nothing Then
+        Dim dH As SldWorks.Dimension
+        Set dH = dd.GetDimension2(0)
+        If Not dH Is Nothing Then dH.Name = nH
+    End If
+'
+    swDoc.ClearSelection2 True
+End Sub
+'
+Sub RenameLastSketch(targetName As String)
+    Dim lastName As String
+    lastName = LastSketchName()
+    If lastName = "" Then Exit Sub
+    If lastName = targetName Then Exit Sub
+'
+    Dim skFeat As SldWorks.Feature
+    Set skFeat = swDoc.FeatureByName(lastName)
+    If Not skFeat Is Nothing Then skFeat.Name = targetName
+End Sub
+'
+Function SelectTopFace(featName As String) As Boolean
+    Dim feat As SldWorks.Feature
+    Set feat = swDoc.FeatureByName(featName)
+    If feat Is Nothing Then Exit Function
+'
+    Dim vFaces As Variant
+    vFaces = feat.GetFaces
+    If IsEmpty(vFaces) Then Exit Function
+'
+    Dim i As Long
+    Dim bestY As Double
+    bestY = -1E+30
+'
+    Dim bestFace As SldWorks.Face2
+'
+    For i = LBound(vFaces) To UBound(vFaces)
+        Dim fc As SldWorks.Face2
+        Set fc = vFaces(i)
+'
+        Dim surf As SldWorks.Surface
+        Set surf = fc.GetSurface
+        If Not surf Is Nothing Then
+            If surf.IsPlane Then
+                Dim box As Variant
+                box = fc.GetBox
+                Dim yCtr As Double
+                yCtr = (box(1) + box(4)) / 2
+                If yCtr > bestY Then
+                    bestY = yCtr
+                    Set bestFace = fc
+                End If
+            End If
+        End If
+    Next
+'
+    If Not bestFace Is Nothing Then
+        bestFace.Select4 False, Nothing
+        SelectTopFace = True
+    End If
+End Function
+'
+Sub SetProp(mgr As Object, pName As String, val As Double)
+    mgr.Add3 pName, 30, CStr(CLng(val)), 0
+End Sub
+'
+Function PlaneName(idx As Long) As String
+    Dim f As SldWorks.Feature
+    Set f = swDoc.FirstFeature
+    Dim c As Long
+    c = 0
+    Do While Not f Is Nothing
+        If f.GetTypeName2 = "RefPlane" Then
+            c = c + 1
+            If c = idx Then
+                PlaneName = f.Name
+                Exit Function
+            End If
+        End If
+        Set f = f.GetNextFeature
+    Loop
+    PlaneName = ""
+End Function
+'
+Function LastSketchName() As String
+    Dim f As SldWorks.Feature
+    Set f = swDoc.FirstFeature
+    LastSketchName = ""
+    Do While Not f Is Nothing
+        If f.GetTypeName2 = "ProfileFeature" Then LastSketchName = f.Name
+        Set f = f.GetNextFeature
+    Loop
+End Function
+'
+Function FindTemplate() As String
+    Dim paths As Variant
+    paths = Array( _
+        "C:\ProgramData\SolidWorks\SOLIDWORKS 2024\templates\Part.prtdot", _
+        "C:\ProgramData\SolidWorks\SOLIDWORKS 2024\templates\gb_part.prtdot", _
+        "C:\ProgramData\SOLIDWORKS\SOLIDWORKS 2024\templates\Part.prtdot", _
+        "C:\ProgramData\SOLIDWORKS\SOLIDWORKS 2024\templates\gb_part.prtdot", _
+        "C:\ProgramData\SolidWorks\SOLIDWORKS 2024 SP5\templates\Part.prtdot", _
+        "C:\ProgramData\SOLIDWORKS\SOLIDWORKS 2024 SP5\templates\gb_part.prtdot")
+'
+    Dim fso As Object
+    Set fso = CreateObject("Scripting.FileSystemObject")
+'
+    Dim i As Long
+    For i = 0 To UBound(paths)
+        If fso.FileExists(CStr(paths(i))) Then
+            FindTemplate = CStr(paths(i))
+            Exit Function
+        End If
+    Next
+    FindTemplate = ""
+End Function

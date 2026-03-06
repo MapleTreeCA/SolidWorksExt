@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Industrial Module Dynamic Configuration Demo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --border: #d7dfeb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --success: #0f766e;
+      --success-soft: #ccfbf1;
+      --current: #7c3aed;
+      --current-soft: #ede9fe;
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #eff4fb 0%, #f8fafc 100%);
+      color: var(--text);
+    }
+
+    .app {
+      width: min(1220px, calc(100vw - 32px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+    }
+
+    .left-panel,
+    .right-panel {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .panel h2 {
+      margin: 0 0 16px;
+      font-size: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+    }
+
+    .field-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .field small {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="file"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fff;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    input[type="range"]:focus,
+    input[type="file"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .secondary {
+      background: #edf2f7;
+      color: var(--text);
+    }
+
+    .small-button {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .status {
+      min-height: 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .note,
+    .project-meta,
+    .result-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .workflow-steps {
+      display: grid;
+      gap: 10px;
+    }
+
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #fbfdff;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .step.done {
+      border-color: #99f6e4;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .step.current {
+      border-color: #c4b5fd;
+      background: var(--current-soft);
+      color: var(--current);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .preview-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .preview-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .canvas {
+      position: relative;
+      min-height: 260px;
+      border-radius: 14px;
+      background:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        #f8fafc;
+      background-size: 20px 20px;
+      overflow: hidden;
+    }
+
+    .top-view {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #f8fafc;
+      border: 2px solid #334155;
+      box-shadow: inset 0 -6px 0 rgba(148, 163, 184, 0.2);
+    }
+
+    .side-scene {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    .board,
+    .leg,
+    .bar {
+      position: absolute;
+      background: #f8fafc;
+      border: 2px solid #334155;
+    }
+
+    .board {
+      box-shadow: inset 0 -6px 0 rgba(148, 163, 184, 0.2);
+    }
+
+    .leg,
+    .bar {
+      background: #f4e8ff;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: #fbfdff;
+    }
+
+    .summary-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .summary-card strong {
+      font-size: 18px;
+    }
+
+    .result-frame-wrap {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .result-frame {
+      width: 100%;
+      height: 560px;
+      border: 0;
+      display: block;
+      background: #fff;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #dbeafe;
+      border-radius: 16px;
+      overflow: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    body.processing {
+      overflow: hidden;
+    }
+
+    .processing-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      padding: 24px;
+    }
+
+    .processing-card {
+      width: min(360px, calc(100vw - 48px));
+      padding: 24px 22px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(215, 223, 235, 0.95);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+      text-align: center;
+    }
+
+    .processing-spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3px solid rgba(37, 99, 235, 0.18);
+      border-top-color: var(--accent);
+      animation: processing-spin 0.8s linear infinite;
+    }
+
+    .processing-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .processing-subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @keyframes processing-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .preview-grid,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hero">
+      <div>
+        <h1>Industrial Module Dynamic Configuration Demo</h1>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="left-panel">
+        <section class="panel">
+          <h2>Project Setup</h2>
+          <div class="field-list">
+            <div class="field">
+              <label for="projectNameInput">Project Name</label>
+              <input id="projectNameInput" type="text" placeholder="e.g. ikea-table-demo-01">
+            </div>
+            <div class="field">
+              <label for="imageInput">Source Image</label>
+              <input id="imageInput" type="file" accept="image/*">
+            </div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="uploadButton">Upload Image</button>
+            <button class="secondary hidden" id="generateButton">Generate Model Program &amp; Project Code</button>
+            <button class="secondary hidden" id="solidworksSyncButton">Sync SolidWorks</button>
+          </div>
+          <div class="status" id="statusText"></div>
+          <div class="note" id="workflowInfo">Create a project.</div>
+        </section>
+
+        <section class="panel hidden" id="projectPanel">
+          <h2>Current Project</h2>
+          <div class="project-meta" id="projectInfo">No generated files yet.</div>
+        </section>
+
+        <section class="panel hidden" id="paramsPanel">
+          <h2>Parameters</h2>
+          <div class="field-list">
+            <div class="field">
+              <label id="lengthLabel" for="lengthInput">Length (mm)</label>
+              <div class="control-row">
+                <input id="lengthInput" type="number" min="2200" max="3000" step="10">
+                <input id="lengthRange" type="range" min="2200" max="3000" step="10">
+              </div>
+              <small id="lengthHint">Range: 2200 - 3000</small>
+            </div>
+
+            <div class="field">
+              <label id="widthLabel" for="widthInput">Width (mm)</label>
+              <div class="control-row">
+                <input id="widthInput" type="number" min="1000" max="1500" step="10">
+                <input id="widthRange" type="range" min="1000" max="1500" step="10">
+              </div>
+              <small id="widthHint">Range: 1000 - 1500</small>
+            </div>
+
+            <div class="field">
+              <label id="heightLabel" for="heightInput">Height (mm)</label>
+              <div class="control-row">
+                <input id="heightInput" type="number" min="600" max="900" step="10">
+                <input id="heightRange" type="range" min="600" max="900" step="10">
+              </div>
+              <small id="heightHint">Range: 600 - 900</small>
+            </div>
+
+            <div class="field">
+              <label id="topThicknessLabel" for="topThicknessInput">TopThick (mm)</label>
+              <div class="control-row">
+                <input id="topThicknessInput" type="number" min="25" max="60" step="1">
+                <input id="topThicknessRange" type="range" min="25" max="60" step="1">
+              </div>
+              <small id="topThicknessHint">Range: 25 - 60</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="paramActionPanel">
+          <h2>Parameter Actions</h2>
+          <div class="actions">
+            <button class="secondary" id="refreshButton">Load Project Values</button>
+            <button class="primary" id="syncParamButton">Sync Parameters</button>
+            <button class="secondary" id="finishButton">Try Finish</button>
+            <button class="secondary" id="resetButton">Reset Values</button>
+            <button class="secondary" id="copyButton">Copy JSON</button>
+          </div>
+          <div class="note" id="finishInfo">Finish status appears here.</div>
+        </section>
+      </div>
+
+      <div class="right-panel">
+        <section class="panel">
+          <h2>Workflow</h2>
+          <div class="workflow-steps">
+            <div class="step current" id="stepUpload">1. Upload Source Image</div>
+            <div class="step" id="stepGenerate">2. Generate Model Program &amp; Project Code</div>
+            <div class="step" id="stepSync">3. Sync SolidWorks</div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="resultPanel">
+          <div class="panel-header">
+            <h2>Latest eDraw Result</h2>
+            <button class="secondary small-button" id="resultRefreshButton">Refresh</button>
+          </div>
+          <div class="result-frame-wrap">
+            <iframe
+              id="resultViewer"
+              class="result-frame"
+              title="Latest eDrawings WebHTML result"
+              src="about:blank"></iframe>
+          </div>
+          <div class="result-meta" id="resultInfo">No data yet</div>
+        </section>
+
+        <section class="panel hidden" id="previewPanel">
+          <h2>Preview</h2>
+          <div class="preview-grid">
+            <div class="preview-card">
+              <h3>Top View</h3>
+              <div class="canvas">
+                <div class="top-view" id="topView"></div>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <h3>Side View</h3>
+              <div class="canvas">
+                <div class="side-scene" id="sideScene">
+                  <div class="board" id="sideBoard"></div>
+                  <div class="leg" id="leftLeg"></div>
+                  <div class="leg" id="rightLeg"></div>
+                  <div class="bar" id="leftBar"></div>
+                  <div class="bar" id="rightBar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="summaryPanel">
+          <h2>Derived Values</h2>
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span>Tabletop Size</span>
+              <strong id="surfaceValue">2200 × 1000 mm</strong>
+            </div>
+            <div class="summary-card">
+              <span>Overall Height</span>
+              <strong id="heightValue">740 mm</strong>
+            </div>
+            <div class="summary-card">
+              <span>Top Thickness</span>
+              <strong id="topValue">40 mm</strong>
+            </div>
+            <div class="summary-card">
+              <span>Leg Height</span>
+              <strong id="legValue">700 mm</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="jsonPanel">
+          <h2>JSON Output</h2>
+          <pre id="jsonOutput"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="processing-overlay hidden" id="processingOverlay" aria-live="polite" aria-busy="true">
+    <div class="processing-card">
+      <div class="processing-spinner"></div>
+      <div class="processing-title" id="processingTitle">Processing...</div>
+      <div class="processing-subtitle" id="processingSubtitle">Please wait...</div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_STATE = {
+      length: 2200,
+      width: 1000,
+      height: 740,
+      topThickness: 40
+    };
+
+    const fieldByControlName = {
+      TableLength: "length",
+      TableWidth: "width",
+      TableHeight: "height",
+      TopThickness: "topThickness"
+    };
+
+    const fields = {
+      length: {
+        input: document.getElementById("lengthInput"),
+        range: document.getElementById("lengthRange"),
+        label: document.getElementById("lengthLabel"),
+        hint: document.getElementById("lengthHint"),
+        min: 2200,
+        max: 3000,
+        step: 10
+      },
+      width: {
+        input: document.getElementById("widthInput"),
+        range: document.getElementById("widthRange"),
+        label: document.getElementById("widthLabel"),
+        hint: document.getElementById("widthHint"),
+        min: 1000,
+        max: 1500,
+        step: 10
+      },
+      height: {
+        input: document.getElementById("heightInput"),
+        range: document.getElementById("heightRange"),
+        label: document.getElementById("heightLabel"),
+        hint: document.getElementById("heightHint"),
+        min: 600,
+        max: 900,
+        step: 10
+      },
+      topThickness: {
+        input: document.getElementById("topThicknessInput"),
+        range: document.getElementById("topThicknessRange"),
+        label: document.getElementById("topThicknessLabel"),
+        hint: document.getElementById("topThicknessHint"),
+        min: 25,
+        max: 60,
+        step: 1
+      }
+    };
+
+    const topView = document.getElementById("topView");
+    const sideBoard = document.getElementById("sideBoard");
+    const leftLeg = document.getElementById("leftLeg");
+    const rightLeg = document.getElementById("rightLeg");
+    const leftBar = document.getElementById("leftBar");
+    const rightBar = document.getElementById("rightBar");
+
+    const projectNameInput = document.getElementById("projectNameInput");
+    const imageInput = document.getElementById("imageInput");
+    const uploadButton = document.getElementById("uploadButton");
+    const generateButton = document.getElementById("generateButton");
+    const solidworksSyncButton = document.getElementById("solidworksSyncButton");
+    const statusText = document.getElementById("statusText");
+    const workflowInfo = document.getElementById("workflowInfo");
+    const projectPanel = document.getElementById("projectPanel");
+    const projectInfo = document.getElementById("projectInfo");
+    const finishInfo = document.getElementById("finishInfo");
+    const resultInfo = document.getElementById("resultInfo");
+    const resultViewer = document.getElementById("resultViewer");
+    const jsonOutput = document.getElementById("jsonOutput");
+    const syncParamButton = document.getElementById("syncParamButton");
+    const finishButton = document.getElementById("finishButton");
+    const resultRefreshButton = document.getElementById("resultRefreshButton");
+    const processingOverlay = document.getElementById("processingOverlay");
+    const processingTitle = document.getElementById("processingTitle");
+    const processingSubtitle = document.getElementById("processingSubtitle");
+
+    const paramsPanel = document.getElementById("paramsPanel");
+    const paramActionPanel = document.getElementById("paramActionPanel");
+    const resultPanel = document.getElementById("resultPanel");
+    const previewPanel = document.getElementById("previewPanel");
+    const summaryPanel = document.getElementById("summaryPanel");
+    const jsonPanel = document.getElementById("jsonPanel");
+
+    const stepUpload = document.getElementById("stepUpload");
+    const stepGenerate = document.getElementById("stepGenerate");
+    const stepSync = document.getElementById("stepSync");
+
+    let activeProject = null;
+    let loadedProjectValues = null;
+    let syncInFlight = false;
+    let pendingSync = false;
+    let syncTimer = null;
+    let stateCache = { ...DEFAULT_STATE };
+    const MIN_PROCESSING_MS = 2000;
+
+    function setStatus(message, type = "info") {
+      const colors = {
+        info: "var(--muted)",
+        success: "var(--accent)",
+        error: "#b91c1c",
+        busy: "#7c3aed"
+      };
+      statusText.textContent = message;
+      statusText.style.color = colors[type] || colors.info;
+    }
+
+    function setHidden(element, hidden) {
+      element.classList.toggle("hidden", hidden);
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => {
+        window.setTimeout(resolve, ms);
+      });
+    }
+
+    function showProcessing(title, subtitle = "Please wait...") {
+      processingTitle.textContent = title;
+      processingSubtitle.textContent = subtitle;
+      setHidden(processingOverlay, false);
+      document.body.classList.add("processing");
+    }
+
+    function hideProcessing() {
+      setHidden(processingOverlay, true);
+      document.body.classList.remove("processing");
+    }
+
+    async function runWithProcessing(title, action, options = {}) {
+      const {
+        subtitle = "Please wait...",
+        minMs = MIN_PROCESSING_MS
+      } = options;
+      const startedAt = Date.now();
+      showProcessing(title, subtitle);
+      try {
+        return await action();
+      } finally {
+        const remaining = Math.max(0, minMs - (Date.now() - startedAt));
+        if (remaining > 0) {
+          await sleep(remaining);
+        }
+        hideProcessing();
+      }
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function normalizeValue(value, config, fallback) {
+      const parsed = Number(value);
+      const safe = Number.isFinite(parsed) ? parsed : fallback;
+      return clamp(safe, config.min, config.max);
+    }
+
+    function syncField(name, value) {
+      const config = fields[name];
+      config.input.value = value;
+      config.range.value = value;
+    }
+
+    function getState() {
+      return {
+        length: normalizeValue(fields.length.input.value, fields.length, stateCache.length),
+        width: normalizeValue(fields.width.input.value, fields.width, stateCache.width),
+        height: normalizeValue(fields.height.input.value, fields.height, stateCache.height),
+        topThickness: normalizeValue(fields.topThickness.input.value, fields.topThickness, stateCache.topThickness)
+      };
+    }
+
+    function valuesFromState(state) {
+      return {
+        TableLength: state.length,
+        TableWidth: state.width,
+        TableHeight: state.height,
+        TopThickness: state.topThickness
+      };
+    }
+
+    function valuesEqual(left, right) {
+      if (!left || !right) {
+        return false;
+      }
+      return Object.keys(left).every((key) => Number(left[key]) === Number(right[key]));
+    }
+
+    function controlValuesToState(controls) {
+      const state = {};
+      controls.forEach((control) => {
+        const fieldName = fieldByControlName[control.name];
+        if (fieldName) {
+          state[fieldName] = Number(control.value);
+        }
+      });
+      return state;
+    }
+
+    function updateFieldMeta(control) {
+      const fieldName = fieldByControlName[control.name];
+      const config = fields[fieldName];
+      if (!config) {
+        return;
+      }
+
+      config.min = Number.isFinite(control.minimum) ? control.minimum : config.min;
+      config.max = Number.isFinite(control.maximum) ? control.maximum : config.max;
+      config.step = Number.isFinite(control.step) ? control.step : config.step;
+      config.label.textContent = control.caption || control.name;
+      config.hint.textContent = `Range: ${config.min} - ${config.max}`;
+
+      [config.input, config.range].forEach((element) => {
+        element.min = config.min;
+        element.max = config.max;
+        element.step = config.step;
+      });
+    }
+
+    function updateSummary(state, legHeight) {
+      document.getElementById("surfaceValue").textContent = `${state.length} × ${state.width} mm`;
+      document.getElementById("heightValue").textContent = `${state.height} mm`;
+      document.getElementById("topValue").textContent = `${state.topThickness} mm`;
+      document.getElementById("legValue").textContent = `${legHeight} mm`;
+    }
+
+    function updateTopView(state) {
+      const maxWidth = 360;
+      const maxHeight = 220;
+      const scale = Math.min(maxWidth / state.length, maxHeight / state.width);
+      const width = Math.max(80, Math.round(state.length * scale));
+      const height = Math.max(60, Math.round(state.width * scale));
+      topView.style.width = `${width}px`;
+      topView.style.height = `${height}px`;
+    }
+
+    function updateSideView(state, legHeight) {
+      const maxWidth = 360;
+      const maxHeight = 220;
+      const scale = Math.min(maxWidth / state.length, maxHeight / state.height);
+
+      const boardWidth = Math.max(100, Math.round(state.length * scale));
+      const boardHeight = Math.max(10, Math.round(state.topThickness * scale));
+      const legHeightPx = Math.max(40, Math.round(legHeight * scale));
+      const legWidthPx = Math.max(12, Math.round(40 * scale));
+      const barHeightPx = Math.max(10, Math.round(40 * scale));
+      const leftOffset = Math.max(24, Math.round((360 - boardWidth) / 2) + 10);
+      const rightOffset = leftOffset + boardWidth - legWidthPx - 10;
+      const boardBottom = legHeightPx;
+      const barBottom = 12;
+      const barLength = Math.max(50, Math.round(boardWidth * 0.28));
+
+      sideBoard.style.width = `${boardWidth}px`;
+      sideBoard.style.height = `${boardHeight}px`;
+      sideBoard.style.left = `${(360 - boardWidth) / 2}px`;
+      sideBoard.style.bottom = `${boardBottom}px`;
+
+      leftLeg.style.width = `${legWidthPx}px`;
+      leftLeg.style.height = `${legHeightPx}px`;
+      leftLeg.style.left = `${leftOffset}px`;
+      leftLeg.style.bottom = `${barBottom + barHeightPx}px`;
+
+      rightLeg.style.width = `${legWidthPx}px`;
+      rightLeg.style.height = `${legHeightPx}px`;
+      rightLeg.style.left = `${rightOffset}px`;
+      rightLeg.style.bottom = `${barBottom + barHeightPx}px`;
+
+      leftBar.style.width = `${barLength}px`;
+      leftBar.style.height = `${barHeightPx}px`;
+      leftBar.style.left = `${leftOffset}px`;
+      leftBar.style.bottom = `${barBottom}px`;
+
+      rightBar.style.width = `${barLength}px`;
+      rightBar.style.height = `${barHeightPx}px`;
+      rightBar.style.left = `${rightOffset - barLength + legWidthPx}px`;
+      rightBar.style.bottom = `${barBottom}px`;
+    }
+
+    function updateJson(state, legHeight) {
+      jsonOutput.textContent = JSON.stringify({
+        TableLength: state.length,
+        TableWidth: state.width,
+        TableHeight: state.height,
+        TopThickness: state.topThickness,
+        LegHeight: legHeight
+      }, null, 2);
+    }
+
+    function updateAll() {
+      const state = getState();
+      const legHeight = Math.max(state.height - state.topThickness, 0);
+
+      stateCache = state;
+      Object.keys(fields).forEach((name) => syncField(name, state[name]));
+      updateSummary(state, legHeight);
+      updateTopView(state);
+      updateSideView(state, legHeight);
+      updateJson(state, legHeight);
+      return legHeight > 0;
+    }
+
+    function setResultEmpty(message) {
+      resultViewer.src = "about:blank";
+      resultInfo.textContent = message;
+    }
+
+    function updateFinishInfo(message) {
+      finishInfo.textContent = message;
+    }
+
+    function getProjectStep(project) {
+      if (!project) {
+        return null;
+      }
+      if (project.step) {
+        return project.step;
+      }
+      if (project.status && project.status.syncedToSolidWorks) {
+        return "synced";
+      }
+      if (project.status && project.status.artifactsGenerated) {
+        return "generated";
+      }
+      if (project.status && project.status.imageUploaded) {
+        return "uploaded";
+      }
+      return null;
+    }
+
+    function setStepState(element, done, current) {
+      element.classList.toggle("done", done);
+      element.classList.toggle("current", current);
+    }
+
+    function renderSteps(project) {
+      const step = getProjectStep(project);
+      setStepState(stepUpload, Boolean(step), !step);
+      setStepState(stepGenerate, step === "generated" || step === "synced", step === "uploaded");
+      setStepState(stepSync, step === "synced", step === "generated");
+    }
+
+    function renderWorkflowButtons(project) {
+      const step = getProjectStep(project);
+      const uploaded = step === "uploaded" || step === "generated" || step === "synced";
+      const generated = step === "generated" || step === "synced";
+      const synced = step === "synced";
+
+      setHidden(generateButton, !uploaded);
+      setHidden(solidworksSyncButton, !generated);
+
+      generateButton.textContent = generated ? "Regenerate Model Program & Project Code" : "Generate Model Program & Project Code";
+      solidworksSyncButton.textContent = synced ? "Resync SolidWorks" : "Sync SolidWorks";
+      generateButton.disabled = !uploaded;
+      solidworksSyncButton.disabled = !generated;
+    }
+
+    function renderProjectInfo(project) {
+      if (!project) {
+        workflowInfo.textContent = "Create a project.";
+        renderSteps(null);
+        renderWorkflowButtons(null);
+        setHidden(projectPanel, true);
+        setHidden(paramsPanel, true);
+        setHidden(paramActionPanel, true);
+        setHidden(resultPanel, true);
+        setHidden(previewPanel, true);
+        setHidden(summaryPanel, true);
+        setHidden(jsonPanel, true);
+        updateFinishInfo("Finish status appears here.");
+        setResultEmpty("No data yet");
+        return;
+      }
+
+      renderSteps(project);
+      renderWorkflowButtons(project);
+      const step = getProjectStep(project);
+
+      const showProjectPanel = step === "generated" || step === "synced";
+      setHidden(projectPanel, !showProjectPanel);
+
+      if (showProjectPanel) {
+        const lines = [
+          `Name: ${project.name}`,
+          `Directory: ${project.directory}`,
+          `Model Program: ${project.files.swb.name || "Not generated"}`,
+          `Project File: ${project.files.projectFile.name || "Not generated"}`,
+          `Model File: ${project.files.modelFile.name || "Not generated"}`
+        ];
+
+        if (project.lastSync && project.lastSync.syncedAt) {
+          lines.push(`Last sync: ${project.lastSync.syncedAt}`);
+        }
+
+        projectInfo.textContent = lines.join("\n");
+      }
+
+      if (step === "uploaded") {
+        workflowInfo.textContent = "Image uploaded. Generate model program and project code.";
+      } else if (step === "generated") {
+        workflowInfo.textContent = "Generated files ready. Sync SolidWorks.";
+      } else if (step === "synced") {
+        workflowInfo.textContent = "Ready for parameters and eDraw results.";
+      } else {
+        workflowInfo.textContent = "Create a project.";
+      }
+
+      const visible = step === "synced";
+      setHidden(paramsPanel, !visible);
+      setHidden(paramActionPanel, !visible);
+      setHidden(resultPanel, !visible);
+      setHidden(previewPanel, !visible);
+      setHidden(summaryPanel, !visible);
+      setHidden(jsonPanel, !visible);
+
+      if (!visible) {
+        updateFinishInfo("Finish status appears here.");
+        setResultEmpty("No data yet");
+      }
+    }
+
+    async function applyProjectState(project, options = {}) {
+      const { silent = false } = options;
+      activeProject = project || null;
+      renderProjectInfo(activeProject);
+
+      const step = getProjectStep(activeProject);
+      if (!activeProject || step !== "synced") {
+        loadedProjectValues = null;
+        resetToDefaultState();
+        if (!silent && activeProject) {
+          setStatus(workflowInfo.textContent, "info");
+        }
+        return;
+      }
+
+      await fetchProjectValues({ silent: true });
+      await refreshResultHtml({ silent: true });
+    }
+
+    function resetToDefaultState() {
+      Object.keys(DEFAULT_STATE).forEach((name) => syncField(name, DEFAULT_STATE[name]));
+      stateCache = { ...DEFAULT_STATE };
+      updateAll();
+    }
+
+    async function fetchProjectState(options = {}) {
+      const { silent = false } = options;
+      if (!silent) {
+        setStatus("Loading project state...", "busy");
+      }
+
+      const response = await fetch("/api/project-state", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "Failed to load project state");
+      }
+
+      if (!payload.project) {
+        activeProject = null;
+        renderProjectInfo(null);
+        loadedProjectValues = null;
+        resetToDefaultState();
+        if (!silent) {
+          setStatus("Create a new project first.", "info");
+        }
+        return;
+      }
+
+      await applyProjectState(payload.project, { silent: true });
+      if (!silent) {
+        setStatus("Project loaded.", "success");
+      }
+    }
+
+    async function uploadOriginalImage() {
+      const projectName = projectNameInput.value.trim();
+      const file = imageInput.files[0];
+      let uploadResult = null;
+
+      if (!projectName) {
+        setStatus("Enter a project name.", "error");
+        return;
+      }
+      if (!file) {
+        setStatus("Select a source image.", "error");
+        return;
+      }
+
+      uploadButton.disabled = true;
+      setStatus("Uploading image and creating project...", "busy");
+
+      try {
+        await runWithProcessing("Uploading image...", async () => {
+          const formData = new FormData();
+          formData.append("projectName", projectName);
+          formData.append("image", file);
+
+          const response = await fetch("/api/upload-image", {
+            method: "POST",
+            body: formData
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.ok) {
+            throw new Error(payload.error || "Upload failed");
+          }
+
+          uploadResult = payload;
+          await applyProjectState(payload.project, { silent: true });
+          imageInput.value = "";
+        }, {
+          subtitle: "Creating the project..."
+        });
+        setStatus(uploadResult && uploadResult.loadedExisting ? "Project loaded from Redis." : "Source image uploaded.", "success");
+      } catch (error) {
+        setStatus(`Upload failed: ${error.message}`, "error");
+      } finally {
+        uploadButton.disabled = false;
+      }
+    }
+
+    async function generateArtifacts() {
+      if (!activeProject) {
+        setStatus("Upload a source image first.", "error");
+        return;
+      }
+
+      generateButton.disabled = true;
+      setStatus("Generating model program and project code...", "busy");
+
+      try {
+        await runWithProcessing("Generating model program and project code...", async () => {
+          const response = await fetch("/api/generate-project", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: "{}"
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.ok) {
+            throw new Error(payload.error || "Failed to generate model and project");
+          }
+
+          await applyProjectState(payload.project, { silent: true });
+        }, {
+          subtitle: "Creating generated files from the source image..."
+        });
+        setStatus("Model program and project code are ready.", "success");
+      } catch (error) {
+        setStatus(`Generation failed: ${error.message}`, "error");
+      } finally {
+        generateButton.disabled = false;
+      }
+    }
+
+    async function syncSolidWorksStep() {
+      if (!activeProject || !activeProject.status.artifactsGenerated) {
+        setStatus("Generate model and project first.", "error");
+        return;
+      }
+
+      solidworksSyncButton.disabled = true;
+      setStatus("Syncing to SolidWorks...", "busy");
+
+      try {
+        await runWithProcessing("Syncing SolidWorks...", async () => {
+          const response = await fetch("/api/sync-solidworks", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: "{}"
+          });
+          const payload = await response.json();
+          if (!response.ok || !payload.ok) {
+            throw new Error(payload.error || payload.message || "SolidWorks sync failed");
+          }
+
+          await applyProjectState(payload.project, { silent: true });
+        }, {
+          subtitle: "Sending files to the fixed target directory..."
+        });
+        setStatus("Synced to SolidWorks. Parameters are now available.", "success");
+      } catch (error) {
+        setStatus(`Sync failed: ${error.message}`, "error");
+      } finally {
+        solidworksSyncButton.disabled = false;
+      }
+    }
+
+    async function fetchProjectValues(options = {}) {
+      const { silent = false } = options;
+      const response = await fetch("/api/project-controls", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "Failed to load project values");
+      }
+
+      activeProject = payload.project;
+      renderProjectInfo(activeProject);
+      payload.controls.forEach(updateFieldMeta);
+
+      const state = controlValuesToState(payload.controls);
+      loadedProjectValues = valuesFromState(state);
+      Object.keys(state).forEach((name) => syncField(name, state[name]));
+      stateCache = state;
+      updateAll();
+
+      if (payload.latestFinish && payload.latestFinish.specification) {
+        updateFinishInfo(
+          `Latest Finish: ${payload.latestFinish.specification} -> ${
+            Object.entries(payload.latestFinish.values).map(([key, value]) => `${key}=${value}`).join(", ")
+          }`
+        );
+      } else {
+        updateFinishInfo("No new Finish result yet.");
+      }
+
+      if (!silent) {
+        setStatus("Loaded 4 project parameters.", "success");
+      }
+    }
+
+    async function refreshResultHtml(options = {}) {
+      const { silent = false } = options;
+      if (!activeProject || !activeProject.status.syncedToSolidWorks) {
+        setResultEmpty("No data yet");
+        return;
+      }
+
+      resultRefreshButton.disabled = true;
+      if (!silent) {
+        setStatus("Refreshing latest result...", "busy");
+      }
+
+      try {
+        const response = await fetch("/api/latest-result-html?refresh=1", { cache: "no-store" });
+        const payload = await response.json();
+
+        if (!response.ok || !payload.ok) {
+          const message = payload.error || "No data yet";
+          setResultEmpty(message);
+          if (!silent) {
+            setStatus(message, response.status === 404 ? "info" : "error");
+          }
+          return;
+        }
+
+        const resultHtml = payload.resultHtml;
+        const sizeMb = (Number(resultHtml.size || 0) / 1024 / 1024).toFixed(2);
+        resultViewer.src = `${resultHtml.url}?ts=${Date.now()}`;
+        resultInfo.textContent = `Current file: ${resultHtml.name} | Modified: ${resultHtml.lastWriteTime} | Size: ${sizeMb} MB`;
+
+        if (!silent) {
+          setStatus("Result refreshed.", "success");
+        }
+      } catch (error) {
+        setResultEmpty(`No data yet: ${error.message}`);
+        if (!silent) {
+          setStatus(`Refresh failed: ${error.message}`, "error");
+        }
+      } finally {
+        resultRefreshButton.disabled = false;
+      }
+    }
+
+    async function syncProjectValues(mode = "manual", options = {}) {
+      const {
+        useProcessing = mode !== "auto",
+        processingTitleText = "Syncing DriveWorkSolo product parameters...",
+        processingSubtitleText = "Updating the project file and VM..."
+      } = options;
+
+      if (!activeProject || !activeProject.status.syncedToSolidWorks) {
+        setStatus("Complete SolidWorks sync first.", "error");
+        return false;
+      }
+
+      if (!updateAll()) {
+        setStatus("Invalid values: top thickness must be less than total height.", "error");
+        return false;
+      }
+
+      const state = getState();
+      const values = valuesFromState(state);
+      if (mode !== "force" && valuesEqual(values, loadedProjectValues)) {
+        if (mode === "manual") {
+          setStatus("Current values already match the project.", "info");
+        }
+        return true;
+      }
+
+      if (syncInFlight) {
+        pendingSync = true;
+        return false;
+      }
+
+      syncInFlight = true;
+      syncParamButton.disabled = true;
+      setStatus("Syncing DriveWorkSolo product parameters...", "busy");
+
+      const performSync = async () => {
+        const response = await fetch("/api/project-controls", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ values })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.error || "Failed to sync parameters");
+        }
+
+        activeProject = payload.project;
+        renderProjectInfo(activeProject);
+        payload.controls.forEach(updateFieldMeta);
+
+        const syncedState = controlValuesToState(payload.controls);
+        loadedProjectValues = valuesFromState(syncedState);
+        Object.keys(syncedState).forEach((name) => syncField(name, syncedState[name]));
+        stateCache = syncedState;
+        updateAll();
+        updateFinishInfo("Parameters synced to the project and VM.");
+        setResultEmpty("No data yet");
+        setStatus("Parameters synced.", "success");
+        return true;
+      };
+
+      try {
+        if (useProcessing) {
+          return await runWithProcessing(processingTitleText, performSync, {
+            subtitle: processingSubtitleText
+          });
+        }
+        return await performSync();
+      } catch (error) {
+        setStatus(`Sync failed: ${error.message}`, "error");
+        return false;
+      } finally {
+        syncInFlight = false;
+        syncParamButton.disabled = false;
+        if (pendingSync) {
+          pendingSync = false;
+          syncProjectValues("auto");
+        }
+      }
+    }
+
+    function scheduleSync() {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        syncProjectValues("auto");
+      }, 450);
+    }
+
+    async function attemptFinish() {
+      const synced = await syncProjectValues("manual");
+      if (!synced) {
+        return;
+      }
+
+      finishButton.disabled = true;
+      setStatus("Trying to trigger Finish...", "busy");
+
+      try {
+        const response = await fetch("/api/finish", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: "{}"
+        });
+        const payload = await response.json();
+        if (payload.ok) {
+          updateFinishInfo(`Finish triggered: ${payload.reason}`);
+          setStatus("Finish request sent.", "success");
+        } else {
+          const buttonInfo = Array.isArray(payload.buttons) && payload.buttons.length
+            ? ` Visible buttons: ${payload.buttons.join(", ")}`
+            : "";
+          updateFinishInfo(`Finish not completed: ${payload.reason}.${buttonInfo}`);
+          setStatus("Finish did not complete automatically.", "error");
+        }
+      } catch (error) {
+        updateFinishInfo(`Finish request failed: ${error.message}`);
+        setStatus("Finish request failed.", "error");
+      } finally {
+        finishButton.disabled = false;
+      }
+    }
+
+    function bindField(name) {
+      const config = fields[name];
+      config.input.addEventListener("input", () => {
+        updateAll();
+      });
+      config.input.addEventListener("change", () => {
+        updateAll();
+        scheduleSync();
+      });
+      config.range.addEventListener("input", () => {
+        config.input.value = config.range.value;
+        updateAll();
+      });
+      config.range.addEventListener("change", () => {
+        config.input.value = config.range.value;
+        updateAll();
+        scheduleSync();
+      });
+    }
+
+    Object.keys(fields).forEach(bindField);
+
+    uploadButton.addEventListener("click", () => {
+      uploadOriginalImage();
+    });
+
+    generateButton.addEventListener("click", () => {
+      generateArtifacts();
+    });
+
+    solidworksSyncButton.addEventListener("click", () => {
+      syncSolidWorksStep();
+    });
+
+    document.getElementById("refreshButton").addEventListener("click", () => {
+      fetchProjectValues().catch((error) => {
+        setStatus(`Load failed: ${error.message}`, "error");
+      });
+    });
+
+    syncParamButton.addEventListener("click", () => {
+      syncProjectValues("force");
+    });
+
+    finishButton.addEventListener("click", () => {
+      attemptFinish();
+    });
+
+    resultRefreshButton.addEventListener("click", () => {
+      refreshResultHtml();
+    });
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      if (!loadedProjectValues) {
+        setStatus("No project values loaded yet.", "error");
+        return;
+      }
+      const state = {
+        length: loadedProjectValues.TableLength,
+        width: loadedProjectValues.TableWidth,
+        height: loadedProjectValues.TableHeight,
+        topThickness: loadedProjectValues.TopThickness
+      };
+      Object.keys(state).forEach((name) => syncField(name, state[name]));
+      stateCache = state;
+      updateAll();
+      setStatus("Values restored from the project.", "info");
+    });
+
+    document.getElementById("copyButton").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(jsonOutput.textContent);
+        setStatus("JSON copied to clipboard.", "success");
+      } catch (error) {
+        setStatus("Copy failed. Copy the JSON manually.", "error");
+      }
+    });
+
+    resetToDefaultState();
+    renderProjectInfo(null);
+  </script>
+</body>
+</html>
